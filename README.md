@@ -174,3 +174,60 @@ docker-compose up -d
 ## 联系方式
 
 如有问题或建议，请提交Issue或联系开发团队。
+
+## API接口文档
+
+本项目涉及的核心API服务及其官方文档链接：
+
+### 飞书开放平台
+- **飞书开放平台官方文档**: https://open.feishu.cn/document/
+- **飞书多维表格API**: https://open.feishu.cn/document/server-docs/docs/bitable-v1/
+- **飞书机器人API**: https://open.feishu.cn/document/server-docs/im-v1/
+- **飞书日程API**: https://open.feishu.cn/document/server-docs/calendar-v4/
+
+
+#### 飞书多维表格相关
+##### 记录管理（面试者信息处理）
+列出记录：获取面试者列表数据 https://go.feishu.cn/s/61Y-IrQk402
+新增记录：添加新面试者信息https://go.feishu.cn/s/61Y-IrQjU02
+更新记录：更新面试状态、邮件发送结果等 https://go.feishu.cn/s/61Y-IrQkk02
+批量更新记录：批量处理多个面试者状态 https://open.feishu.cn/document/server-docs/docs/bitable-v1/app-table-record/batch_update?appId=cli_a7a9843341351013
+##### 表格结构管理
+###### 数据表操作
+列出数据表：获取 HR 机器人使用的数据表信息 https://go.feishu.cn/s/62nuKkQlg03
+新增数据表：创建面试流程所需的数据表 https://go.feishu.cn/s/62nuKkQlw03
+###### 字段管理
+列出字段：获取面试者信息表的字段定义 https://go.feishu.cn/s/62nuKkQlk03
+新增字段：添加自定义字段（如面试状态、邮件发送时间等）https://go.feishu.cn/s/62nuKkQl403
+
+### 邮件服务
+- **Gmail SMTP/IMAP设置**: https://support.google.com/mail/answer/7126229
+- **Outlook SMTP/IMAP设置**: https://support.microsoft.com/en-us/office/pop-imap-and-smtp-settings-8361e398-8af4-4e97-b147-6c6c4ac95353
+- **Python email库文档**: https://docs.python.org/3/library/email.html
+- **Python smtplib文档**: https://docs.python.org/3/library/smtplib.html
+- **Python imaplib文档**: https://docs.python.org/3/library/imaplib.html
+
+### 任务队列
+- **Celery官方文档**: https://docs.celeryq.dev/
+- **Celery中文文档**: https://cainiaojiaocheng.com/Celery/docs/latest/getting-started/introduction
+- **Redis官方文档**: https://redis.io/documentation
+- **Celery+Redis配置指南**: https://docs.celeryq.dev/en/stable/getting-started/backends-and-brokers/redis.html
+
+### Web框架
+- **Flask官方文档**: https://flask.palletsprojects.com/
+- **Flask中文文档**: https://dormousehole.readthedocs.io/
+- **Flask API参考**: https://flask.palletsprojects.com/en/3.0.x/api/
+- **Flask教程**: https://flask.palletsprojects.com/en/3.0.x/tutorial/
+
+### AI服务
+- **OpenAI API官方文档**: https://platform.openai.com/docs/api-reference
+- **OpenAI Python SDK**: https://github.com/openai/openai-python
+- **OpenAI Chat Completions API**: https://platform.openai.com/docs/api-reference/chat
+- **OpenAI API使用指南**: https://platform.openai.com/docs/guides
+
+### 其他相关文档
+- **Python官方文档**: https://docs.python.org/3/
+- **Docker官方文档**: https://docs.docker.com/
+- **Docker Compose文档**: https://docs.docker.com/compose/
+
+
