@@ -238,6 +238,103 @@ def test_read_table_records(app_token, table_id):
         print(f"❌ 读取表格记录异常: {e}")
         return False
 
+def get_candidates_with_resume_received():
+    """
+    获取候选人信息表中进度为"收到简历"的记录
+    """
+    print("=== 获取进度为'收到简历'的候选人信息 ===")
+    
+    # 第一步：获取访问令牌
+    tenant_token = get_tenant_access_token()
+    if not tenant_token:
+        return None
+    
+    print("\n✅ 基础认证测试通过！")
+    
+    # 第二步：获取app_token
+    app_token = get_app_token_from_wiki()
+    if not app_token:
+        app_token = test_with_manual_app_token()
+    
+    if not app_token:
+        print(f"\n⚠️  未能获取到app_token，无法继续")
+        return None
+    
+    # 第三步：读取候选人信息表中"收到简历"状态的记录
+    candidate_table_id = "tblKW2ciZ4sw5ShB"  # 候选人信息表的固定ID
+    
+    print(f"\n正在读取进度为'收到简历'的候选人记录...")
+    
+    # 创建client
+    client = lark.Client.builder() \
+        .enable_set_token(True) \
+        .log_level(lark.LogLevel.INFO) \
+        .build()
+    
+    try:
+        # 构造搜索记录的请求，添加过滤条件
+        from lark_oapi.api.bitable.v1 import SearchAppTableRecordRequest, SearchAppTableRecordRequestBody, FilterInfo, Condition
+        
+        # 设置过滤条件：应聘进度等于"收到简历"
+        filter_condition = FilterInfo.builder() \
+            .conjunction("and") \
+            .conditions([Condition.builder()
+                .field_name("应聘进度")
+                .operator("is")
+                .value(["收到简历"])
+                .build()
+            ]) \
+            .build()
+        
+        request = SearchAppTableRecordRequest.builder() \
+            .app_token(app_token) \
+            .table_id(candidate_table_id) \
+            .page_size(50) \
+            .request_body(SearchAppTableRecordRequestBody.builder()
+                .filter(filter_condition)
+                .automatic_fields(False)
+                .build()) \
+            .build()
+        
+        # 发起请求
+        option = lark.RequestOption.builder().tenant_access_token(tenant_token).build()
+        response = client.bitable.v1.app_table_record.search(request, option)
+        
+        if response.success():
+            print(f"✅ 成功获取'收到简历'状态的候选人记录")
+            records = response.data.items
+            print(f"收到简历状态的候选人总数: {len(records)}")
+            
+            # 显示所有"收到简历"状态的候选人
+            for i, record in enumerate(records):
+                print(f"\n候选人 {i+1}:")
+                fields = record.fields
+                
+                # 提取关键信息
+                name = fields.get('候选人姓名', [{}])[0].get('text', '未知') if fields.get('候选人姓名') else '未知'
+                position = fields.get('应聘岗位', '未知')
+                progress = fields.get('应聘进度', '未知')
+                contact = fields.get('联系方式', [{}])[0].get('text', '未知') if fields.get('联系方式') else '未知'
+                source = fields.get('来源', '未知')
+                candidate_id = fields.get('候选人编号', '未知')
+                
+                print(f"  编号: {candidate_id}")
+                print(f"  姓名: {name}")
+                print(f"  岗位: {position}")
+                print(f"  进度: {progress}")
+                print(f"  联系方式: {contact}")
+                print(f"  来源: {source}")
+            
+            return records
+        else:
+            print(f"❌ 获取候选人记录失败: {response.msg}")
+            print(f"错误代码: {response.code}")
+            return None
+            
+    except Exception as e:
+        print(f"❌ 获取候选人记录异常: {e}")
+        return None
+
 def test_bitable_basic():
     """
     测试多维表格基本功能
@@ -284,4 +381,5 @@ def test_bitable_basic():
     return tenant_token, app_token
 
 if __name__ == "__main__":
-    test_bitable_basic()
+    # 直接获取进度为"收到简历"的候选人信息
+    get_candidates_with_resume_received()
