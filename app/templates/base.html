@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}飞书HR机器人{% endblock %}</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            border-radius: 8px;
+            margin: 2px 0;
+            transition: all 0.3s ease;
+        }
+        
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            color: white;
+            background-color: rgba(255, 255, 255, 0.1);
+            transform: translateX(5px);
+        }
+        
+        .main-content {
+            background-color: #f8f9fa;
+            min-height: 100vh;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-2px);
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .stat-card .card-body {
+            padding: 1.5rem;
+        }
+        
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+        }
+        
+        .table {
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .badge {
+            border-radius: 6px;
+        }
+        
+        .navbar-brand {
+            font-weight: bold;
+            color: #667eea !important;
+        }
+        
+        .alert {
+            border-radius: 8px;
+            border: none;
+        }
+        
+        .form-control, .form-select {
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- 侧边栏 -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <div class="text-center mb-4">
+                        <h4 class="text-white">
+                            <i class="fas fa-robot me-2"></i>
+                            HR机器人
+                        </h4>
+                    </div>
+                    
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'bot.dashboard' %}active{% endif %}" href="{{ url_for('bot.dashboard') }}">
+                                <i class="fas fa-tachometer-alt me-2"></i>
+                                管理面板
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'bot.candidates_list' %}active{% endif %}" href="{{ url_for('bot.candidates_list') }}">
+                                <i class="fas fa-users me-2"></i>
+                                面试者管理
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'bot.interviews_list' %}active{% endif %}" href="{{ url_for('bot.interviews_list') }}">
+                                <i class="fas fa-calendar-alt me-2"></i>
+                                面试安排
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" onclick="syncCandidates()">
+                                <i class="fas fa-sync-alt me-2"></i>
+                                同步数据
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" onclick="checkEmails()">
+                                <i class="fas fa-envelope me-2"></i>
+                                检查邮件
+                            </a>
+                        </li>
+                    </ul>
+                    
+                    <hr class="text-white-50">
+                    
+                    <div class="text-center text-white-50 small">
+                        <p class="mb-1">飞书HR机器人</p>
+                        <p class="mb-0">v1.0.0</p>
+                    </div>
+                </div>
+            </nav>
+            
+            <!-- 主内容区域 -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+                <!-- 顶部导航栏 -->
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <h1 class="h2">{% block page_title %}管理面板{% endblock %}</h1>
+                    <div class="btn-toolbar mb-2 mb-md-0">
+                        <div class="btn-group me-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="location.reload()">
+                                <i class="fas fa-refresh me-1"></i>
+                                刷新
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 消息提示 -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+                
+                <!-- 页面内容 -->
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    
+    <script>
+        // 全局函数
+        function syncCandidates() {
+            if (confirm('确定要同步面试者数据吗？')) {
+                $.post('/bot/api/sync/candidates')
+                    .done(function(data) {
+                        if (data.success) {
+                            showAlert('数据同步任务已启动', 'success');
+                        } else {
+                            showAlert('同步失败：' + data.error, 'danger');
+                        }
+                    })
+                    .fail(function() {
+                        showAlert('同步请求失败', 'danger');
+                    });
+            }
+        }
+        
+        function checkEmails() {
+            if (confirm('确定要检查邮件回复吗？')) {
+                $.post('/bot/api/sync/emails')
+                    .done(function(data) {
+                        if (data.success) {
+                            showAlert('邮件检查任务已启动', 'success');
+                        } else {
+                            showAlert('检查失败：' + data.error, 'danger');
+                        }
+                    })
+                    .fail(function() {
+                        showAlert('检查请求失败', 'danger');
+                    });
+            }
+        }
+        
+        function showAlert(message, type) {
+            const alertHtml = `
+                <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            $('.main-content').prepend(alertHtml);
+            
+            // 3秒后自动消失
+            setTimeout(function() {
+                $('.alert').first().alert('close');
+            }, 3000);
+        }
+        
+        function formatDate(dateString) {
+            if (!dateString) return '-';
+            const date = new Date(dateString);
+            return date.toLocaleString('zh-CN');
+        }
+        
+        function getStatusBadge(status) {
+            const statusMap = {
+                'pending': { class: 'bg-warning', text: '待处理' },
+                'pending_interview': { class: 'bg-info', text: '待面试' },
+                'interviewing': { class: 'bg-primary', text: '面试中' },
+                'interviewed': { class: 'bg-success', text: '已面试' },
+                'hired': { class: 'bg-success', text: '已录用' },
+                'rejected': { class: 'bg-danger', text: '已拒绝' },
+                'scheduled': { class: 'bg-info', text: '已安排' },
+                'in_progress': { class: 'bg-warning', text: '进行中' },
+                'completed': { class: 'bg-success', text: '已完成' },
+                'cancelled': { class: 'bg-secondary', text: '已取消' }
+            };
+            
+            const statusInfo = statusMap[status] || { class: 'bg-secondary', text: status };
+            return `<span class="badge ${statusInfo.class}">${statusInfo.text}</span>`;
+        }
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

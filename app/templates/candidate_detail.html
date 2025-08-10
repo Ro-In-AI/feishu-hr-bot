@@ -1,0 +1,585 @@
+{% extends "base.html" %}
+
+{% block title %}{{ candidate.name or '面试者详情' }} - 飞书HR机器人{% endblock %}
+
+{% block page_title %}面试者详情{% endblock %}
+
+{% block content %}
+<!-- 面试者基本信息 -->
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-user me-2"></i>
+                    基本信息
+                </h5>
+                <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-primary" onclick="editCandidate()">
+                        <i class="fas fa-edit me-1"></i>
+                        编辑
+                    </button>
+                    <button class="btn btn-outline-success" onclick="syncCandidate()">
+                        <i class="fas fa-sync-alt me-1"></i>
+                        同步
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label text-muted">姓名</label>
+                            <div class="fw-bold">{{ candidate.name or '未知' }}</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-muted">邮箱</label>
+                            <div>
+                                {% if candidate.email %}
+                                    <a href="mailto:{{ candidate.email }}" class="text-decoration-none">
+                                        {{ candidate.email }}
+                                    </a>
+                                {% else %}
+                                    <span class="text-muted">未提供</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-muted">电话</label>
+                            <div>
+                                {% if candidate.phone %}
+                                    <a href="tel:{{ candidate.phone }}" class="text-decoration-none">
+                                        {{ candidate.phone }}
+                                    </a>
+                                {% else %}
+                                    <span class="text-muted">未提供</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-muted">应聘职位</label>
+                            <div class="fw-bold">{{ candidate.position or '未指定' }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label text-muted">当前状态</label>
+                            <div>
+                                <span class="badge status-badge" data-status="{{ candidate.status }}">
+                                    {{ candidate.status }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-muted">期望薪资</label>
+                            <div>{{ candidate.expected_salary or '未提供' }}</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-muted">最快到岗时间</label>
+                            <div>{{ candidate.available_time or '未提供' }}</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-muted">工作年限</label>
+                            <div>{{ candidate.work_experience or '未提供' }}</div>
+                        </div>
+                    </div>
+                </div>
+                
+                {% if candidate.current_company %}
+                <div class="mb-3">
+                    <label class="form-label text-muted">当前公司</label>
+                    <div>{{ candidate.current_company }}</div>
+                </div>
+                {% endif %}
+                
+                {% if candidate.notes %}
+                <div class="mb-3">
+                    <label class="form-label text-muted">备注</label>
+                    <div class="border rounded p-2 bg-light">
+                        {{ candidate.notes }}
+                    </div>
+                </div>
+                {% endif %}
+                
+                <div class="row text-muted small">
+                    <div class="col-md-6">
+                        <strong>创建时间：</strong>{{ candidate.created_at.strftime('%Y-%m-%d %H:%M:%S') }}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>更新时间：</strong>{{ candidate.updated_at.strftime('%Y-%m-%d %H:%M:%S') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 邮件回复内容 -->
+        {% if candidate.email_reply_content %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-reply me-2"></i>
+                    邮件回复内容
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="border rounded p-3 bg-light">
+                    <pre class="mb-0" style="white-space: pre-wrap; font-family: inherit;">{{ candidate.email_reply_content }}</pre>
+                </div>
+                {% if candidate.email_replied_at %}
+                <div class="text-muted small mt-2">
+                    <i class="fas fa-clock me-1"></i>
+                    回复时间：{{ candidate.email_replied_at.strftime('%Y-%m-%d %H:%M:%S') }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- 面试记录 -->
+        {% if interviews %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-calendar-alt me-2"></i>
+                    面试记录
+                    <span class="badge bg-primary ms-2">{{ interviews|length }}</span>
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>面试官</th>
+                                <th>面试时间</th>
+                                <th>地点</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for interview in interviews %}
+                            <tr>
+                                <td>{{ interview.interviewer_id }}</td>
+                                <td>{{ interview.interview_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>{{ interview.location or '未指定' }}</td>
+                                <td>
+                                    <span class="badge interview-status-badge" data-status="{{ interview.status }}">
+                                        {{ interview.status }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <button class="btn btn-outline-primary" 
+                                                onclick="viewInterview({{ interview.id }})" 
+                                                title="查看详情">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        {% if interview.status == 'scheduled' %}
+                                        <button class="btn btn-outline-warning" 
+                                                onclick="rescheduleInterview({{ interview.id }})" 
+                                                title="重新安排">
+                                            <i class="fas fa-calendar-plus"></i>
+                                        </button>
+                                        <button class="btn btn-outline-danger" 
+                                                onclick="cancelInterview({{ interview.id }})" 
+                                                title="取消面试">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- 右侧操作面板 -->
+    <div class="col-lg-4">
+        <!-- 快速操作 -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-bolt me-2"></i>
+                    快速操作
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if not candidate.email_sent and candidate.email %}
+                    <button class="btn btn-success" onclick="sendEmail()">
+                        <i class="fas fa-envelope me-2"></i>
+                        发送面试邮件
+                    </button>
+                    {% endif %}
+                    
+                    {% if candidate.status == 'pending_interview' %}
+                    <button class="btn btn-primary" onclick="scheduleInterview()">
+                        <i class="fas fa-calendar-plus me-2"></i>
+                        安排面试
+                    </button>
+                    {% endif %}
+                    
+                    <div class="btn-group" role="group">
+                        <button class="btn btn-outline-success" onclick="updateStatus('hired')">
+                            <i class="fas fa-check me-1"></i>
+                            录用
+                        </button>
+                        <button class="btn btn-outline-danger" onclick="updateStatus('rejected')">
+                            <i class="fas fa-times me-1"></i>
+                            拒绝
+                        </button>
+                    </div>
+                    
+                    <hr>
+                    
+                    <button class="btn btn-outline-info" onclick="exportCandidate()">
+                        <i class="fas fa-download me-2"></i>
+                        导出信息
+                    </button>
+                    
+                    <button class="btn btn-outline-secondary" onclick="viewHistory()">
+                        <i class="fas fa-history me-2"></i>
+                        查看历史
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 邮件状态 -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-envelope me-2"></i>
+                    邮件状态
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="border rounded p-2">
+                            {% if candidate.email_sent %}
+                                <i class="fas fa-check-circle text-success fa-2x"></i>
+                                <div class="small mt-1">已发送</div>
+                                {% if candidate.email_sent_at %}
+                                <div class="text-muted small">
+                                    {{ candidate.email_sent_at.strftime('%m-%d %H:%M') }}
+                                </div>
+                                {% endif %}
+                            {% else %}
+                                <i class="fas fa-times-circle text-muted fa-2x"></i>
+                                <div class="small mt-1">未发送</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="border rounded p-2">
+                            {% if candidate.email_replied %}
+                                <i class="fas fa-reply text-info fa-2x"></i>
+                                <div class="small mt-1">已回复</div>
+                                {% if candidate.email_replied_at %}
+                                <div class="text-muted small">
+                                    {{ candidate.email_replied_at.strftime('%m-%d %H:%M') }}
+                                </div>
+                                {% endif %}
+                            {% else %}
+                                <i class="fas fa-clock text-muted fa-2x"></i>
+                                <div class="small mt-1">待回复</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 数据来源 -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-info-circle me-2"></i>
+                    数据信息
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="small">
+                    <div class="mb-2">
+                        <strong>数据来源：</strong>{{ candidate.source or '未知' }}
+                    </div>
+                    {% if candidate.bitable_record_id %}
+                    <div class="mb-2">
+                        <strong>多维表格ID：</strong>
+                        <code class="small">{{ candidate.bitable_record_id }}</code>
+                    </div>
+                    {% endif %}
+                    <div class="mb-2">
+                        <strong>本地ID：</strong>
+                        <code class="small">{{ candidate.id }}</code>
+                    </div>
+                    <div>
+                        <strong>最后同步：</strong>
+                        {% if candidate.last_synced_at %}
+                            {{ candidate.last_synced_at.strftime('%Y-%m-%d %H:%M') }}
+                        {% else %}
+                            <span class="text-muted">从未同步</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 安排面试模态框 -->
+<div class="modal fade" id="scheduleInterviewModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">安排面试</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="scheduleInterviewForm">
+                    <div class="mb-3">
+                        <label for="interviewerId" class="form-label">面试官</label>
+                        <input type="text" class="form-control" id="interviewerId" name="interviewer_id" 
+                               placeholder="请输入面试官ID" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="interviewTime" class="form-label">面试时间</label>
+                        <input type="datetime-local" class="form-control" id="interviewTime" name="interview_time" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="interviewLocation" class="form-label">面试地点</label>
+                        <input type="text" class="form-control" id="interviewLocation" name="location" 
+                               value="线上面试" placeholder="面试地点">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="interviewNotes" class="form-label">备注</label>
+                        <textarea class="form-control" id="interviewNotes" name="notes" rows="3" 
+                                  placeholder="面试备注信息"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="submitScheduleInterview()">确认安排</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.status-badge, .interview-status-badge {
+    font-size: 0.75rem;
+}
+
+.card-title {
+    color: #495057;
+}
+
+.form-label {
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+}
+
+pre {
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // 渲染状态徽章
+    $('.status-badge').each(function() {
+        const status = $(this).data('status');
+        $(this).html(getStatusBadge(status));
+        $(this).removeClass('status-badge');
+    });
+    
+    $('.interview-status-badge').each(function() {
+        const status = $(this).data('status');
+        $(this).html(getInterviewStatusBadge(status));
+        $(this).removeClass('interview-status-badge');
+    });
+});
+
+function getInterviewStatusBadge(status) {
+    const statusMap = {
+        'scheduled': '<span class="badge bg-primary">已安排</span>',
+        'completed': '<span class="badge bg-success">已完成</span>',
+        'cancelled': '<span class="badge bg-secondary">已取消</span>',
+        'no_show': '<span class="badge bg-warning">未出席</span>'
+    };
+    return statusMap[status] || `<span class="badge bg-light text-dark">${status}</span>`;
+}
+
+function sendEmail() {
+    if (confirm('确定要发送面试邀请邮件吗？')) {
+        $.ajax({
+            url: `/bot/api/candidates/{{ candidate.id }}/send_email`,
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                email_type: 'interview_invitation'
+            }),
+            success: function(data) {
+                if (data.success) {
+                    showAlert('邮件发送任务已提交', 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    showAlert('发送失败：' + data.error, 'danger');
+                }
+            },
+            error: function() {
+                showAlert('发送请求失败', 'danger');
+            }
+        });
+    }
+}
+
+function scheduleInterview() {
+    // 设置默认面试时间为明天上午10点
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(10, 0, 0, 0);
+    $('#interviewTime').val(tomorrow.toISOString().slice(0, 16));
+    
+    $('#scheduleInterviewModal').modal('show');
+}
+
+function submitScheduleInterview() {
+    const formData = {
+        interviewer_id: $('#interviewerId').val(),
+        interview_time: $('#interviewTime').val(),
+        location: $('#interviewLocation').val(),
+        notes: $('#interviewNotes').val()
+    };
+    
+    if (!formData.interviewer_id || !formData.interview_time) {
+        showAlert('请填写必需的字段', 'warning');
+        return;
+    }
+    
+    $.ajax({
+        url: `/bot/api/candidates/{{ candidate.id }}/schedule_interview`,
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify(formData),
+        success: function(data) {
+            if (data.success) {
+                showAlert('面试安排任务已提交', 'success');
+                $('#scheduleInterviewModal').modal('hide');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                showAlert('安排失败：' + data.error, 'danger');
+            }
+        },
+        error: function() {
+            showAlert('安排请求失败', 'danger');
+        }
+    });
+}
+
+function updateStatus(newStatus) {
+    const statusNames = {
+        'hired': '已录用',
+        'rejected': '已拒绝'
+    };
+    
+    const statusName = statusNames[newStatus] || newStatus;
+    
+    if (confirm(`确定要将面试者状态更新为"${statusName}"吗？`)) {
+        $.ajax({
+            url: `/bot/api/candidates/{{ candidate.id }}/update_status`,
+            method: 'PUT',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                status: newStatus
+            }),
+            success: function(data) {
+                if (data.success) {
+                    showAlert(`状态已更新为"${statusName}"`, 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    showAlert('更新失败：' + data.error, 'danger');
+                }
+            },
+            error: function() {
+                showAlert('更新请求失败', 'danger');
+            }
+        });
+    }
+}
+
+function editCandidate() {
+    showAlert('编辑功能开发中', 'info');
+}
+
+function syncCandidate() {
+    $.ajax({
+        url: `/bot/api/candidates/{{ candidate.id }}/sync`,
+        method: 'POST',
+        success: function(data) {
+            if (data.success) {
+                showAlert('同步任务已提交', 'success');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                showAlert('同步失败：' + data.error, 'danger');
+            }
+        },
+        error: function() {
+            showAlert('同步请求失败', 'danger');
+        }
+    });
+}
+
+function exportCandidate() {
+    window.open(`/bot/api/candidates/{{ candidate.id }}/export`, '_blank');
+}
+
+function viewHistory() {
+    showAlert('历史记录功能开发中', 'info');
+}
+
+function viewInterview(interviewId) {
+    window.location.href = `/bot/interviews/${interviewId}`;
+}
+
+function rescheduleInterview(interviewId) {
+    showAlert('重新安排功能开发中', 'info');
+}
+
+function cancelInterview(interviewId) {
+    if (confirm('确定要取消这个面试吗？')) {
+        $.ajax({
+            url: `/bot/api/interviews/${interviewId}/cancel`,
+            method: 'PUT',
+            success: function(data) {
+                if (data.success) {
+                    showAlert('面试已取消', 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    showAlert('取消失败：' + data.error, 'danger');
+                }
+            },
+            error: function() {
+                showAlert('取消请求失败', 'danger');
+            }
+        });
+    }
+}
+</script>
+{% endblock %}
