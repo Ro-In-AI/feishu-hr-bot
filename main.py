@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-测试邮件集成功能
-基于已有的成功代码，集成邮件生成功能
+HR面试邮件自动化工具
+从飞书多维表格获取候选人信息并生成面试邀请邮件
 """
 
 import os
 import sys
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional
+
+# 导入环境变量管理
+from dotenv import load_dotenv
 
 # 导入飞书SDK
 import lark_oapi as lark
@@ -19,10 +22,17 @@ from lark_oapi.api.auth.v3 import *
 # 导入邮件生成器
 from interview_email_generator import InterviewEmailGenerator
 
+# 加载环境变量
+load_dotenv()
+
 def get_tenant_access_token():
     """获取tenant_access_token"""
-    app_id = "cli_a8128bb2d4b9d01c"
-    app_secret = "5CpHFEYROS9T663MJYX4NcaOpcyjC87I"
+    app_id = os.getenv("APP_ID")
+    app_secret = os.getenv("APP_SECRET")
+    
+    if not app_id or not app_secret:
+        print("❌ 请在.env文件中配置APP_ID和APP_SECRET")
+        return None, None
     
     import requests
     
@@ -51,19 +61,23 @@ def get_tenant_access_token():
         print(f"❌ 请求异常: {e}")
         return None, None
 
-def get_app_token_from_wiki(client):
+def get_app_token_from_wiki(client, tenant_access_token):
     """通过Wiki API获取多维表格的app_token"""
-    user_access_token = "u-c_71w905B6EG.ld6hBHDg80kk3S051EVMy001hE00w76"
+    wiki_token = os.getenv("WIKI_TOKEN")
+    
+    if not wiki_token:
+        print("❌ 请在.env文件中配置WIKI_TOKEN")
+        return None
     
     try:
         # 构造请求对象 - 获取wiki节点信息
         request = GetNodeSpaceRequest.builder() \
-            .token("E9ktwTrxZikpLRkZA5Gczc3mnAb") \
+            .token(wiki_token) \
             .obj_type("wiki") \
             .build()
         
-        # 发起请求 - 使用user_access_token
-        option = lark.RequestOption.builder().user_access_token(user_access_token).build()
+        # 发起请求 - 使用tenant_access_token
+        option = lark.RequestOption.builder().tenant_access_token(tenant_access_token).build()
         response = client.wiki.v2.space.get_node(request, option)
         
         if response.success():
@@ -156,9 +170,9 @@ def get_candidates_with_resume_received(client, app_token, tenant_access_token):
     print(f"✅ 获取到 {len(candidates)} 位'收到简历'状态的候选人")
     return candidates
 
-def test_email_integration():
-    """测试邮件集成功能"""
-    print("=== 测试HR面试邮件自动化 ===")
+def main():
+    """HR面试邮件自动化主程序"""
+    print("=== HR面试邮件自动化工具 ===")
     
     try:
         # 1. 获取认证信息
@@ -169,7 +183,7 @@ def test_email_integration():
         
         # 2. 获取多维表格信息
         print("\n2. 获取多维表格信息...")
-        app_token = get_app_token_from_wiki(client)
+        app_token = get_app_token_from_wiki(client, tenant_token)
         if not app_token:
             return
         
@@ -192,13 +206,13 @@ def test_email_integration():
         print("\n4. 生成面试邮件...")
         email_generator = InterviewEmailGenerator()
         
-        # 自定义邮件配置
+        # 从环境变量读取邮件配置
         email_config = {
-            "company_name": "创新科技有限公司",
-            "hr_name": "张HR",
-            "hr_email": "hr@innovation-tech.com",
-            "hr_phone": "400-888-9999",
-            "interview_location": "公司总部创新大厦15楼面试室",
+            "company_name": os.getenv("COMPANY_NAME", "创新科技有限公司"),
+            "hr_name": os.getenv("HR_NAME", "张HR"),
+            "hr_email": os.getenv("HR_EMAIL", "hr@innovation-tech.com"),
+            "hr_phone": os.getenv("HR_PHONE", "400-888-9999"),
+            "interview_location": os.getenv("INTERVIEW_LOCATION", "公司总部创新大厦15楼面试室"),
             "interview_type": "现场面试 + 在线技术测试",
             "interview_duration": "1.5小时",
             "interview_agenda": "• 自我介绍与背景了解（10分钟）\n• 专业技能评估（40分钟）\n• 项目经验深度交流（30分钟）\n• 公司文化介绍（5分钟）\n• Q&A环节（5分钟）",
@@ -274,4 +288,4 @@ def test_email_integration():
         traceback.print_exc()
 
 if __name__ == "__main__":
-    test_email_integration()
+    main()
