@@ -109,11 +109,18 @@ def get_candidates_with_resume_received(client, app_token, tenant_access_token):
     # 构建过滤条件
     filter_condition = FilterInfo.builder() \
         .conjunction("and") \
-        .conditions([Condition.builder()
-            .field_name("应聘进度")
-            .operator("is")
-            .value(["收到简历"])
-            .build()]) \
+        .conditions([
+            Condition.builder()
+                .field_name("流程（公式）")
+                .operator("isNot")
+                .value(["已结束"])
+                .build(),
+            Condition.builder()
+                .field_name("流程（公式）")
+                .operator("isNot")
+                .value(["已终止"])
+                .build()
+        ]) \
         .build()
     
     # 获取记录
